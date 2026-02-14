@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRIMSON VAULT - Online Multiplayer</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Crimson+Text:wght@400;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --crimson: #DC143C;
+            --dark-crimson: #8B0000;
+            --blood-red: #660000;
+            --black: #0a0a0a;
+            --dark-gray: #1a1a1a;
+            --light-gray: #2a2a2a;
+            --text-light: #e0e0e0;
+            --gold: #FFD700;
+        }
+        
+        body {
+            font-family: 'Crimson Text', serif;
+            background: linear-gradient(135deg, var(--black) 0%, var(--blood-red) 100%);
+            color: var(--text-light);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Controller hint display */
+        .controller-hint {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            border: 2px solid var(--crimson);
+            z-index: 999;
+        }
+
+        .controller-status {
+            color: var(--gold);
+        }
+
+        /* Lobby Screen */
+        #lobbyScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #1a0000 0%, #000000 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .lobby-title {
+            font-family: 'Cinzel', serif;
+            font-size: 4rem;
+            color: var(--crimson);
+            text-shadow: 0 0 20px var(--crimson), 0 0 40px var(--dark-crimson);
+            margin-bottom: 2rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .lobby-container {
+            background: rgba(26, 0, 0, 0.8);
+            border: 3px solid var(--crimson);
+            border-radius: 10px;
+            padding: 3rem;
+            max-width: 600px;
+            width: 90%;
+        }
+
+        .lobby-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.5rem;
+            background: var(--dark-gray);
+            border: 2px solid var(--crimson);
+            color: var(--text-light);
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            font-family: 'Crimson Text', serif;
+            text-align: center;
+        }
+
+        .lobby-btn {
+            width: 100%;
+            padding: 20px;
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, var(--dark-crimson), var(--crimson));
+            border: none;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Cinzel', serif;
+            margin: 10px 0;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .lobby-btn:hover, .lobby-btn.selected {
+            background: var(--crimson);
+            border-color: var(--gold);
+            transform: scale(1.05);
+        }
+
+        .room-code-display {
+            background: var(--black);
+            border: 3px solid var(--gold);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .room-code {
+            font-size: 3rem;
+            color: var(--gold);
+            font-family: 'Cinzel', serif;
+            letter-spacing: 5px;
+        }
+
+        .player-list {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 5px;
+        }
+
+        .player-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: var(--dark-gray);
+            border-left: 4px solid var(--crimson);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .player-ready {
+            border-left-color: var(--gold);
+        }
+
+        /* Same styling as original game */
+        #gameContainer {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .game-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            grid-template-rows: auto 1fr;
+            gap: 10px;
+            height: 100vh;
+            padding: 10px;
+        }
+
+        .panel {
+            background: rgba(10, 10, 10, 0.95);
+            border: 2px solid var(--crimson);
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 0 20px rgba(220, 20, 60, 0.3);
+        }
+
+        /* All other game styling from original... */
+        .btn {
+            padding: 12px 24px;
+            font-size: 1.1rem;
+            background: linear-gradient(135deg, var(--dark-crimson), var(--crimson));
+            border: 2px solid var(--crimson);
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Crimson Text', serif;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+
+        .btn:hover, .btn.selected {
+            background: var(--crimson);
+            transform: scale(1.05);
+            border-color: var(--gold);
+            box-shadow: 0 0 15px var(--crimson);
+        }
+
+        .btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        /* Status message for multiplayer */
+        #multiplayerStatus {
+            position: fixed;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(220, 20, 60, 0.9);
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-size: 1.2rem;
+            z-index: 998;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Controller Hint -->
+    <div class="controller-hint">
+        <div class="controller-status" id="controllerStatus">🎮 Press any button on controller</div>
+        <div style="margin-top: 5px; font-size: 0.8rem;">
+            D-Pad/Stick: Move | A: Select | B: Back | X: Inventory | Y: Quests
+        </div>
+    </div>
+
+    <!-- Multiplayer Status -->
+    <div id="multiplayerStatus"></div>
+
+    <!-- Lobby Screen -->
+    <div id="lobbyScreen">
+        <h1 class="lobby-title">⚔️ CRIMSON VAULT ⚔️</h1>
+        
+        <div class="lobby-container">
+            <div id="lobbyMain">
+                <h2 style="text-align: center; margin-bottom: 2rem; color: var(--gold);">
+                    ONLINE MULTIPLAYER
+                </h2>
+                
+                <button class="lobby-btn" id="createRoomBtn">CREATE NEW GAME</button>
+                <button class="lobby-btn" id="joinRoomBtn">JOIN GAME</button>
+                
+                <div style="text-align: center; margin-top: 2rem; color: var(--text-light); opacity: 0.7;">
+                    <p>🎮 Controller Support Enabled</p>
+                    <p style="font-size: 0.9rem; margin-top: 10px;">
+                        Use D-Pad or Stick to select, A to confirm
+                    </p>
+                </div>
+            </div>
+
+            <div id="lobbyCreate" style="display: none;">
+                <h3 style="text-align: center; margin-bottom: 1rem;">Create Your Game</h3>
+                
+                <input type="text" class="lobby-input" id="hostName" placeholder="Enter your name" maxlength="20">
+                
+                <label style="display: block; margin: 15px 0 5px 0;">Number of Players:</label>
+                <select class="lobby-input" id="maxPlayers" style="padding: 10px;">
+                    <option value="2">2 Players</option>
+                    <option value="3">3 Players</option>
+                    <option value="4" selected>4 Players</option>
+                </select>
+                
+                <button class="lobby-btn" id="confirmCreateBtn">CREATE ROOM</button>
+                <button class="lobby-btn" id="backFromCreateBtn" style="background: var(--dark-gray);">BACK</button>
+            </div>
+
+            <div id="lobbyJoin" style="display: none;">
+                <h3 style="text-align: center; margin-bottom: 1rem;">Join a Game</h3>
+                
+                <input type="text" class="lobby-input" id="playerName" placeholder="Enter your name" maxlength="20">
+                <input type="text" class="lobby-input" id="roomCode" placeholder="Enter 6-digit room code" maxlength="6">
+                
+                <button class="lobby-btn" id="confirmJoinBtn">JOIN ROOM</button>
+                <button class="lobby-btn" id="backFromJoinBtn" style="background: var(--dark-gray);">BACK</button>
+            </div>
+
+            <div id="lobbyWaiting" style="display: none;">
+                <div class="room-code-display">
+                    <div style="font-size: 1.2rem; margin-bottom: 10px;">Room Code:</div>
+                    <div class="room-code" id="displayRoomCode">------</div>
+                    <div style="margin-top: 10px; font-size: 0.9rem; opacity: 0.7;">
+                        Share this code with your friends!
+                    </div>
+                </div>
+
+                <div class="player-list">
+                    <h4 style="margin-bottom: 10px; text-align: center;">Players:</h4>
+                    <div id="playersList"></div>
+                </div>
+
+                <button class="lobby-btn" id="readyBtn">READY</button>
+                <button class="lobby-btn" id="leaveRoomBtn" style="background: var(--dark-gray);">LEAVE ROOM</button>
+
+                <div id="hostControls" style="display: none; margin-top: 20px;">
+                    <button class="lobby-btn" id="startGameBtn" disabled>START GAME</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Container (hidden until game starts) -->
+    <div id="gameContainer">
+        <h1 style="text-align: center; padding: 20px; color: var(--crimson);">
+            GAME WILL LOAD HERE WHEN ALL PLAYERS READY
+        </h1>
+        <!-- The full game UI would be here -->
+    </div>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+    <script>
+        // ==================== FIREBASE CONFIGURATION ====================
+        // IMPORTANT: Replace this with YOUR Firebase config!
+        // Get this from: Firebase Console > Project Settings > Your apps > Firebase SDK snippet
+        const firebaseConfig = {
+            apiKey: "AIzaSyBa9KYr-w0nmxEIYPo8wfWHyVKYU0X6Ca8",
+            authDomain: "crimsonvault6969.firebaseapp.com",
+            databaseURL: "https://crimsonvault6969-default-rtdb.firebaseio.com",
+            projectId: "crimsonvault6969",
+            storageBucket: "crimsonvault6969.firebasestorage.app",
+            messagingSenderId: "169499124145",
+            appId: "1:169499124145:web:0e455d0b118acca2b91d90"
+        };
+
+        // Initialize Firebase
+        let app, database, currentRoomRef;
+        try {
+            app = firebase.initializeApp(firebaseConfig);
+            database = firebase.database();
+            console.log("Firebase initialized successfully!");
+        } catch (error) {
+            console.error("Firebase initialization error:", error);
+            alert("⚠️ FIREBASE NOT CONFIGURED!\n\nPlease add your Firebase config to line 306.\n\nSee setup instructions in the README.");
+        }
+
+        // ==================== MULTIPLAYER STATE ====================
+        let multiplayerState = {
+            roomCode: null,
+            playerId: null,
+            playerName: null,
+            isHost: false,
+            players: {},
+            gameStarted: false
+        };
+
+        // ==================== CONTROLLER SUPPORT ====================
+        let controllers = {};
+        let selectedButtonIndex = 0;
+        let controllerCheckInterval;
+
+        function connectController(e) {
+            const gamepad = e.gamepad;
+            controllers[gamepad.index] = gamepad;
+            document.getElementById('controllerStatus').innerHTML = 
+                `🎮 Controller ${gamepad.index + 1} Connected: ${gamepad.id.substring(0, 30)}`;
+            console.log("Controller connected:", gamepad);
+        }
+
+        function disconnectController(e) {
+            delete controllers[e.gamepad.index];
+            document.getElementById('controllerStatus').textContent = 
+                '🎮 Press any button on controller';
+        }
+
+        window.addEventListener("gamepadconnected", connectController);
+        window.addEventListener("gamepaddisconnected", disconnectController);
+
+        // Controller button mappings for Xbox controller
+        const BUTTON_MAP = {
+            A: 0,          // A button (select/confirm)
+            B: 1,          // B button (back/cancel)
+            X: 2,          // X button (inventory)
+            Y: 3,          // Y button (quests)
+            LB: 4,         // Left bumper
+            RB: 5,         // Right bumper
+            LT: 6,         // Left trigger
+            RT: 7,         // Right trigger
+            SELECT: 8,     // Select/back button
+            START: 9,      // Start/menu button
+            L3: 10,        // Left stick click
+            R3: 11,        // Right stick click
+            DPAD_UP: 12,
+            DPAD_DOWN: 13,
+            DPAD_LEFT: 14,
+            DPAD_RIGHT: 15
+        };
+
+        let lastButtonStates = {};
+
+        function pollControllers() {
+            const gamepads = navigator.getGamepads();
+            
+            for (let i = 0; i < gamepads.length; i++) {
+                const gamepad = gamepads[i];
+                if (!gamepad) continue;
+
+                // Initialize button states for this controller
+                if (!lastButtonStates[i]) {
+                    lastButtonStates[i] = new Array(gamepad.buttons.length).fill(false);
+                }
+
+                // Check each button for new presses
+                gamepad.buttons.forEach((button, btnIndex) => {
+                    const pressed = button.pressed;
+                    const wasPressed = lastButtonStates[i][btnIndex];
+
+                    // Button just pressed (not held)
+                    if (pressed && !wasPressed) {
+                        handleControllerButton(btnIndex);
+                    }
+
+                    lastButtonStates[i][btnIndex] = pressed;
+                });
+
+                // Check analog sticks for menu navigation
+                const leftStickY = gamepad.axes[1]; // Up/Down
+                const leftStickX = gamepad.axes[0]; // Left/Right
+
+                // D-pad or stick navigation
+                if (leftStickY < -0.5 || gamepad.buttons[BUTTON_MAP.DPAD_UP].pressed) {
+                    navigateMenu('up');
+                } else if (leftStickY > 0.5 || gamepad.buttons[BUTTON_MAP.DPAD_DOWN].pressed) {
+                    navigateMenu('down');
+                }
+            }
+
+            requestAnimationFrame(pollControllers);
+        }
+
+        function handleControllerButton(buttonIndex) {
+            console.log("Button pressed:", buttonIndex);
+
+            switch(buttonIndex) {
+                case BUTTON_MAP.A:
+                    clickSelectedButton();
+                    break;
+                case BUTTON_MAP.B:
+                    handleBackButton();
+                    break;
+                case BUTTON_MAP.X:
+                    // Inventory (when in game)
+                    console.log("Inventory button");
+                    break;
+                case BUTTON_MAP.Y:
+                    // Quests (when in game)
+                    console.log("Quests button");
+                    break;
+            }
+        }
+
+        function navigateMenu(direction) {
+            const currentScreen = getCurrentScreen();
+            const buttons = currentScreen.querySelectorAll('.lobby-btn:not([disabled])');
+            
+            if (buttons.length === 0) return;
+
+            // Remove previous selection
+            buttons.forEach(btn => btn.classList.remove('selected'));
+
+            if (direction === 'up') {
+                selectedButtonIndex = (selectedButtonIndex - 1 + buttons.length) % buttons.length;
+            } else if (direction === 'down') {
+                selectedButtonIndex = (selectedButtonIndex + 1) % buttons.length;
+            }
+
+            buttons[selectedButtonIndex].classList.add('selected');
+        }
+
+        function getCurrentScreen() {
+            if (document.getElementById('lobbyMain').style.display !== 'none') {
+                return document.getElementById('lobbyMain');
+            } else if (document.getElementById('lobbyCreate').style.display !== 'none') {
+                return document.getElementById('lobbyCreate');
+            } else if (document.getElementById('lobbyJoin').style.display !== 'none') {
+                return document.getElementById('lobbyJoin');
+            } else if (document.getElementById('lobbyWaiting').style.display !== 'none') {
+                return document.getElementById('lobbyWaiting');
+            }
+            return document.getElementById('lobbyMain');
+        }
+
+        function clickSelectedButton() {
+            const currentScreen = getCurrentScreen();
+            const buttons = currentScreen.querySelectorAll('.lobby-btn:not([disabled])');
+            if (buttons[selectedButtonIndex]) {
+                buttons[selectedButtonIndex].click();
+            }
+        }
+
+        function handleBackButton() {
+            // Handle back action based on current screen
+            if (document.getElementById('lobbyCreate').style.display !== 'none') {
+                document.getElementById('backFromCreateBtn').click();
+            } else if (document.getElementById('lobbyJoin').style.display !== 'none') {
+                document.getElementById('backFromJoinBtn').click();
+            } else if (document.getElementById('lobbyWaiting').style.display !== 'none') {
+                document.getElementById('leaveRoomBtn').click();
+            }
+        }
+
+        // Start controller polling
+        pollControllers();
+
+        // ==================== LOBBY FUNCTIONS ====================
+        function generateRoomCode() {
+            return Math.floor(100000 + Math.random() * 900000).toString();
+        }
+
+        function generatePlayerId() {
+            return 'player_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        function showStatus(message, duration = 3000) {
+            const statusEl = document.getElementById('multiplayerStatus');
+            statusEl.textContent = message;
+            statusEl.style.display = 'block';
+            setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, duration);
+        }
+
+        function showScreen(screenId) {
+            ['lobbyMain', 'lobbyCreate', 'lobbyJoin', 'lobbyWaiting'].forEach(id => {
+                document.getElementById(id).style.display = 'none';
+            });
+            document.getElementById(screenId).style.display = 'block';
+            selectedButtonIndex = 0;
+            
+            // Highlight first button
+            setTimeout(() => {
+                const buttons = document.getElementById(screenId).querySelectorAll('.lobby-btn:not([disabled])');
+                if (buttons.length > 0) {
+                    buttons[0].classList.add('selected');
+                }
+            }, 50);
+        }
+
+        // Create Room
+        document.getElementById('createRoomBtn').addEventListener('click', () => {
+            showScreen('lobbyCreate');
+        });
+
+        document.getElementById('backFromCreateBtn').addEventListener('click', () => {
+            showScreen('lobbyMain');
+        });
+
+        document.getElementById('confirmCreateBtn').addEventListener('click', async () => {
+            const hostName = document.getElementById('hostName').value.trim();
+            const maxPlayers = parseInt(document.getElementById('maxPlayers').value);
+
+            if (!hostName) {
+                alert('Please enter your name!');
+                return;
+            }
+
+            const roomCode = generateRoomCode();
+            const playerId = generatePlayerId();
+
+            multiplayerState.roomCode = roomCode;
+            multiplayerState.playerId = playerId;
+            multiplayerState.playerName = hostName;
+            multiplayerState.isHost = true;
+
+            // Create room in Firebase
+            currentRoomRef = database.ref('rooms/' + roomCode);
+            
+            await currentRoomRef.set({
+                host: playerId,
+                maxPlayers: maxPlayers,
+                started: false,
+                players: {
+                    [playerId]: {
+                        name: hostName,
+                        ready: false,
+                        isHost: true
+                    }
+                }
+            });
+
+            document.getElementById('displayRoomCode').textContent = roomCode;
+            document.getElementById('hostControls').style.display = 'block';
+            showScreen('lobbyWaiting');
+            listenToRoom();
+            showStatus('Room created! Share code: ' + roomCode);
+        });
+
+        // Join Room
+        document.getElementById('joinRoomBtn').addEventListener('click', () => {
+            showScreen('lobbyJoin');
+        });
+
+        document.getElementById('backFromJoinBtn').addEventListener('click', () => {
+            showScreen('lobbyMain');
+        });
+
+        document.getElementById('confirmJoinBtn').addEventListener('click', async () => {
+            const playerName = document.getElementById('playerName').value.trim();
+            const roomCode = document.getElementById('roomCode').value.trim();
+
+            if (!playerName || !roomCode) {
+                alert('Please enter your name and room code!');
+                return;
+            }
+
+            if (roomCode.length !== 6) {
+                alert('Room code must be 6 digits!');
+                return;
+            }
+
+            // Check if room exists
+            const roomSnapshot = await database.ref('rooms/' + roomCode).once('value');
+            
+            if (!roomSnapshot.exists()) {
+                alert('Room not found! Check the code and try again.');
+                return;
+            }
+
+            const roomData = roomSnapshot.val();
+
+            if (Object.keys(roomData.players).length >= roomData.maxPlayers) {
+                alert('Room is full!');
+                return;
+            }
+
+            if (roomData.started) {
+                alert('Game already started!');
+                return;
+            }
+
+            const playerId = generatePlayerId();
+            multiplayerState.roomCode = roomCode;
+            multiplayerState.playerId = playerId;
+            multiplayerState.playerName = playerName;
+            multiplayerState.isHost = false;
+
+            // Add player to room
+            currentRoomRef = database.ref('rooms/' + roomCode);
+            await currentRoomRef.child('players/' + playerId).set({
+                name: playerName,
+                ready: false,
+                isHost: false
+            });
+
+            document.getElementById('displayRoomCode').textContent = roomCode;
+            showScreen('lobbyWaiting');
+            listenToRoom();
+            showStatus('Joined room: ' + roomCode);
+        });
+
+        // Ready button
+        document.getElementById('readyBtn').addEventListener('click', async () => {
+            const isReady = !multiplayerState.players[multiplayerState.playerId].ready;
+            await currentRoomRef.child('players/' + multiplayerState.playerId + '/ready').set(isReady);
+            
+            document.getElementById('readyBtn').textContent = isReady ? 'NOT READY' : 'READY';
+            document.getElementById('readyBtn').style.background = isReady ? 
+                'var(--dark-gray)' : 'linear-gradient(135deg, var(--dark-crimson), var(--crimson))';
+        });
+
+        // Leave room
+        document.getElementById('leaveRoomBtn').addEventListener('click', async () => {
+            if (currentRoomRef) {
+                await currentRoomRef.child('players/' + multiplayerState.playerId).remove();
+                
+                if (multiplayerState.isHost) {
+                    await currentRoomRef.remove();
+                }
+                
+                currentRoomRef.off();
+                currentRoomRef = null;
+            }
+            
+            multiplayerState = {
+                roomCode: null,
+                playerId: null,
+                playerName: null,
+                isHost: false,
+                players: {},
+                gameStarted: false
+            };
+            
+            showScreen('lobbyMain');
+        });
+
+        // Start game (host only)
+        document.getElementById('startGameBtn').addEventListener('click', async () => {
+            await currentRoomRef.child('started').set(true);
+            showStatus('Starting game...');
+        });
+
+        // Listen to room changes
+        function listenToRoom() {
+            currentRoomRef.on('value', (snapshot) => {
+                if (!snapshot.exists()) {
+                    showStatus('Room was closed!');
+                    showScreen('lobbyMain');
+                    return;
+                }
+
+                const roomData = snapshot.val();
+                multiplayerState.players = roomData.players;
+
+                // Update player list
+                updatePlayerList(roomData.players);
+
+                // Check if all players ready
+                const allReady = Object.values(roomData.players).every(p => p.ready);
+                const enoughPlayers = Object.keys(roomData.players).length >= 2;
+
+                if (multiplayerState.isHost) {
+                    document.getElementById('startGameBtn').disabled = !(allReady && enoughPlayers);
+                }
+
+                // Start game if host initiated
+                if (roomData.started && !multiplayerState.gameStarted) {
+                    multiplayerState.gameStarted = true;
+                    startGame(roomData);
+                }
+            });
+        }
+
+        function updatePlayerList(players) {
+            const listEl = document.getElementById('playersList');
+            listEl.innerHTML = '';
+
+            Object.entries(players).forEach(([id, player]) => {
+                const div = document.createElement('div');
+                div.className = 'player-item' + (player.ready ? ' player-ready' : '');
+                div.innerHTML = `
+                    <span>${player.name}${player.isHost ? ' 👑' : ''}</span>
+                    <span>${player.ready ? '✓ Ready' : '⏳ Not Ready'}</span>
+                `;
+                listEl.appendChild(div);
+            });
+        }
+
+        function startGame(roomData) {
+            document.getElementById('lobbyScreen').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'block';
+            
+            showStatus('Game Started! ' + Object.keys(roomData.players).length + ' players');
+            
+            // TODO: Initialize actual game here
+            console.log("Game starting with players:", roomData.players);
+        }
+
+        // Initialize first screen selection
+        window.addEventListener('load', () => {
+            const buttons = document.getElementById('lobbyMain').querySelectorAll('.lobby-btn');
+            if (buttons.length > 0) {
+                buttons[0].classList.add('selected');
+            }
+        });
+    </script>
+</body>
+</html>
